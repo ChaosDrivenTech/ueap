@@ -1,0 +1,33 @@
+# UEAP Configuration: Industrial Domain (SVEP Profile)
+# Matches SVEP v2.0 register defaults
+# Hardware target: AMD Versal AI Edge XCVE2102
+
+engine:
+  domain: industrial
+  lambda: 1.0          # REG_LAMBDA  0x0C  External influence scaling
+  sigma: 1.0           # REG_SIGMA   0x10  Systemic pressure
+  tau: 0.01            # REG_TAU     0x14  Time delay
+  kappa: 1.0           # REG_KAPPA   0x18  Impulse gain coefficient
+  threshold: 2.0       # REG_THRESHOLD 0x20 Alert threshold
+  confidence_min: 0.502  # 128/255
+  ml_enabled: true     # Hybrid mode
+  max_latency_us: 450  # ADC -> SVPU -> CAN-FD budget
+  history_depth: 16
+  hysteresis_enabled: false
+
+pipeline:
+  num_channels: 8      # 8-channel ADC frontend
+  sample_rate_hz: 31250  # AD4111 @ 31.25 ksps
+
+hardware:
+  fpga: "AMD Versal AI Edge XCVE2102"
+  adc: "AD4111 24-bit"
+  adc_snr_db: 85
+  adc_accuracy_fs_pct: 0.10
+  isolation_kv: 6.0
+  operating_temp_c: [-40, 85]
+  communication:
+    - "CAN-FD (0.1us HW timestamping)"
+    - "RS-485 Modbus RTU"
+    - "IEC 61850-9-2LE GOOSE/SV"
+  power_budget_w: 8.0

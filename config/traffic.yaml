@@ -1,0 +1,44 @@
+# UEAP Configuration: Traffic Domain (NAT/URIF-AFAD Profile)
+# Matches NAT URIF-AFAD operational parameters
+# Hardware target: Raspberry Pi CM4 / Edge compute module
+
+engine:
+  domain: traffic
+  lambda: 0.99         # Damping factor
+  sigma: 0.95          # Environmental pressure factor
+  tau: 1.0             # 1.0s temporal lag
+  kappa: 1.2           # Amplified response for safety
+  threshold: 1.5       # Lower threshold (safety bias)
+  confidence_min: 0.4  # Lower bar = more alerts for safety
+  ml_enabled: false    # Edge-lean deployment
+  max_latency_us: 50000  # 50ms edge processing budget
+  history_depth: 32    # Longer traffic pattern history
+  hysteresis_enabled: true
+  hysteresis_buffer: 4.854  # 3 * phi
+
+pipeline:
+  num_channels: 1      # Single SAM state vector
+  sample_rate_hz: 10   # 10 Hz control loop
+
+compliance:
+  mutcd_min_stop_s: 8.0
+  min_sight_distance_ft: 250
+  max_approach_speed_mph: 45
+  buffer_zone_ft: 30
+
+relay:
+  max_cycles: 1000000
+  power_draw_w: 50
+  duty_cycle: 0.618    # phi^-1
+
+hardware:
+  compute: "Raspberry Pi CM4 / Jetson Nano"
+  sensors:
+    - "LiDAR point cloud"
+    - "Camera 64x64 array"
+    - "Radar speed detection"
+  communication:
+    - "MQTT (IoT real-time)"
+    - "WZDx (FHWA compliance)"
+    - "BLE (device-to-device)"
+  operating_temp_c: [-10, 60]

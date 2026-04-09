@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UEAP — Unified Edge Anomaly Platform</title>
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2332;
+    --border: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-purple: #8b5cf6;
+    --phi: 1.618;
+    --glow-blue: 0 0 20px rgba(59,130,246,0.3);
+    --glow-red: 0 0 20px rgba(239,68,68,0.3);
+    --glow-green: 0 0 20px rgba(16,185,129,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow-x: hidden;
+  }
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0f1629 0%, var(--bg-primary) 100%);
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: white;
+  }
+  .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .header .subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    background: rgba(16,185,129,0.15); color: var(--accent-green); border: 1px solid rgba(16,185,129,0.3);
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* Domain Toggle */
+  .domain-toggle {
+    display: flex; background: var(--bg-card); border-radius: 10px;
+    border: 1px solid var(--border); overflow: hidden; margin: 20px 32px 0;
+  }
+  .domain-btn {
+    flex: 1; padding: 12px 24px; text-align: center; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.3s;
+    border: none; background: transparent; color: var(--text-muted);
+  }
+  .domain-btn.active {
+    background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+    color: white;
+  }
+  .domain-btn:hover:not(.active) { color: var(--text-primary); background: var(--bg-card-hover); }
+
+  /* Grid */
+  .dashboard { padding: 20px 32px; display: flex; flex-direction: column; gap: 20px; }
+  .row { display: grid; gap: 20px; }
+  .row-4 { grid-template-columns: repeat(4, 1fr); }
+  .row-2 { grid-template-columns: 2fr 1fr; }
+  .row-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  /* KPI Cards */
+  .kpi-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; transition: all 0.3s;
+  }
+  .kpi-card:hover { border-color: var(--accent-blue); box-shadow: var(--glow-blue); }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 8px; }
+  .kpi-value { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .kpi-trend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; margin-top: 6px; }
+  .kpi-trend.up { background: rgba(239,68,68,0.15); color: var(--accent-red); }
+  .kpi-trend.down { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+  .kpi-trend.stable { background: rgba(148,163,184,0.15); color: var(--text-secondary); }
+
+  /* Chart Cards */
+  .chart-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; min-height: 300px;
+  }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .chart-card h3 .dot { width: 8px; height: 8px; border-radius: 50%; }
+  canvas { width: 100% !important; height: 250px !important; }
+
+  /* Severity gauge */
+  .severity-gauge { display: flex; flex-direction: column; gap: 12px; }
+  .severity-row { display: flex; align-items: center; gap: 10px; }
+  .severity-label { width: 90px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+  .severity-bar-bg { flex: 1; height: 24px; background: #1a2332; border-radius: 6px; overflow: hidden; position: relative; }
+  .severity-bar-fill { height: 100%; border-radius: 6px; transition: width 0.5s ease; }
+  .severity-count { width: 50px; text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* Action log */
+  .action-log { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .action-log::-webkit-scrollbar { width: 4px; }
+  .action-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .log-entry {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+    background: var(--bg-primary); border-radius: 8px; font-size: 12px;
+    border-left: 3px solid var(--text-muted); animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+  .log-entry.EMERGENCY, .log-entry.STOP { border-left-color: var(--accent-red); }
+  .log-entry.CRITICAL { border-left-color: var(--accent-amber); }
+  .log-entry.WARNING, .log-entry.SLOW { border-left-color: var(--accent-amber); }
+  .log-entry.NOMINAL, .log-entry.PROCEED { border-left-color: var(--accent-green); }
+  .log-time { color: var(--text-muted); font-variant-numeric: tabular-nums; width: 70px; }
+  .log-action { font-weight: 700; width: 140px; }
+  .log-psi { color: var(--text-secondary); }
+
+  /* Register map */
+  .reg-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .reg-table th { text-align: left; padding: 8px 10px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); }
+  .reg-table td { padding: 6px 10px; font-variant-numeric: tabular-nums; border-bottom: 1px solid rgba(30,41,59,0.5); }
+  .reg-table .hex { color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; }
+
+  /* Control panel */
+  .control-group { display: flex; flex-direction: column; gap: 10px; }
+  .control-row { display: flex; align-items: center; gap: 10px; }
+  .control-label { width: 80px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .control-slider { flex: 1; -webkit-appearance: none; height: 6px; border-radius: 3px; background: var(--border); outline: none; }
+  .control-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent-blue); cursor: pointer; }
+  .control-val { width: 55px; text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-cyan); }
+  .btn {
+    padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.2s;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan)); color: white; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: var(--glow-blue); }
+  .btn-danger { background: rgba(239,68,68,0.2); color: var(--accent-red); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background: rgba(239,68,68,0.3); }
+
+  /* Benchmark panel */
+  .bench-results { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bench-item { padding: 10px; background: var(--bg-primary); border-radius: 8px; }
+  .bench-item .label { font-size: 10px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.06em; }
+  .bench-item .value { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+  /* Footer */
+  .footer {
+    padding: 16px 32px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--text-muted);
+  }
+  .footer a { color: var(--accent-blue); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .row-4, .row-2, .row-3 { grid-template-columns: 1fr; }
+    .dashboard { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">U</div>
+    <div>
+      <h1>UEAP <span style="font-weight:400;color:var(--text-muted);font-size:14px">v2.0</span></h1>
+      <div class="subtitle">Unified Edge Anomaly Platform &mdash; Chaos Driven Technologies</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge"><div class="status-dot"></div>ENGINE LIVE</div>
+    <span style="font-size:12px;color:var(--text-muted)" id="clock"></span>
+  </div>
+</div>
+
+<div class="domain-toggle">
+  <button class="domain-btn active" onclick="switchDomain('industrial')" id="btn-industrial">
+    Industrial &mdash; SVEP Profile (450&mu;s latency)
+  </button>
+  <button class="domain-btn" onclick="switchDomain('traffic')" id="btn-traffic">
+    Traffic &mdash; NAT/URIF-AFAD Profile (50ms latency)
+  </button>
+</div>
+
+<div class="dashboard">
+  <!-- KPI Row -->
+  <div class="row row-4">
+    <div class="kpi-card">
+      <div class="kpi-label">Psi (&Psi;) Instability</div>
+      <div class="kpi-value" id="kpi-psi">0.000</div>
+      <div class="kpi-sub" id="kpi-psi-sub">Kernel output</div>
+      <div class="kpi-trend stable" id="kpi-psi-trend">&#8212; STABLE</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">S<sub>final</sub> Score</div>
+      <div class="kpi-value" id="kpi-sfinal" style="color:var(--accent-green)">0.000</div>
+      <div class="kpi-sub">Threshold: <span id="kpi-threshold">2.000</span></div>
+      <div class="kpi-trend stable" id="kpi-sfinal-trend">&#8212; NOMINAL</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Latency</div>
+      <div class="kpi-value" id="kpi-latency">0.0<span style="font-size:16px;color:var(--text-muted)">&mu;s</span></div>
+      <div class="kpi-sub">Budget: <span id="kpi-budget">450</span>&mu;s</div>
+      <div class="kpi-trend down" id="kpi-lat-trend">&check; COMPLIANT</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Alert Rate</div>
+      <div class="kpi-value" id="kpi-alertrate">0.0<span style="font-size:16px;color:var(--text-muted)">%</span></div>
+      <div class="kpi-sub">Cycles: <span id="kpi-cycles">0</span></div>
+      <div class="kpi-trend stable" id="kpi-alert-trend">&#8212;</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="row row-2">
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-blue)"></div>Real-Time &Psi; / S<sub>final</sub> Trace</h3>
+      <canvas id="chartTrace"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-amber)"></div>Severity Distribution</h3>
+      <div class="severity-gauge" id="severity-gauge"></div>
+    </div>
+  </div>
+
+  <!-- Action Log + Controls -->
+  <div class="row row-3">
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-green)"></div>Action Log</h3>
+      <div class="action-log" id="action-log"></div>
+    </div>
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-purple)"></div>Engine Parameters</h3>
+      <div class="control-group" id="controls"></div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-primary" onclick="startSim()">&#9654; Start</button>
+        <button class="btn btn-danger" onclick="stopSim()">&#9724; Stop</button>
+        <button class="btn btn-primary" onclick="runBenchmark()">Benchmark</button>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-cyan)"></div>Benchmark Results</h3>
+      <div class="bench-results" id="bench-results">
+        <div class="bench-item"><div class="label">Throughput</div><div class="value" id="b-throughput">&mdash;</div></div>
+        <div class="bench-item"><div class="label">Lat. P99</div><div class="value" id="b-p99">&mdash;</div></div>
+        <div class="bench-item"><div class="label">Compliance</div><div class="value" id="b-compliance">&mdash;</div></div>
+        <div class="bench-item"><div class="label">Alerts</div><div class="value" id="b-alerts">&mdash;</div></div>
+        <div class="bench-item"><div class="label">Total</div><div class="value" id="b-total">&mdash;</div></div>
+        <div class="bench-item"><div class="label">Duration</div><div class="value" id="b-duration">&mdash;</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register Map -->
+  <div class="row" style="grid-template-columns:1fr">
+    <div class="chart-card">
+      <h3><div class="dot" style="background:var(--accent-cyan)"></div>SVPU Register Map (Q8.16 Fixed-Point)</h3>
+      <table class="reg-table" id="reg-table">
+        <thead><tr><th>Addr</th><th>Register</th><th>Hex Value</th><th>Float</th><th>Description</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>&copy; 2026 Chaos Driven Technologies &mdash; A.A. Stevens &mdash; Proprietary &amp; Confidential</div>
+  <div>UEAP v2.0.0 &bull; Core: Psi Kernel + Stoppage Vector Protocol &bull; <a href="#">Technical Documentation</a></div>
+</div>
+
+<script>
+// ===================================================================
+// UEAP Client-Side Engine (mirrors Python core exactly)
+// ===================================================================
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+const PHI_INV = 1 / PHI;
+const EPSILON = 1 / 256;
+
+const CONFIGS = {
+  industrial: {
+    lambda: 1.0, sigma: 1.0, tau: 0.01, kappa: 1.0,
+    threshold: 2.0, confidence_min: 0.502,
+    max_latency_us: 450, domain: 'industrial',
+    hysteresis: false, hysteresis_buffer: 3 * PHI,
+    severity_mult: [1, 2, 4],
+    labels: { 1: 'MONITOR', 3: 'DISPATCH_MAINTENANCE', 5: 'ISOLATE_SUBSYSTEM', 7: 'EMERGENCY_SHUTDOWN' }
+  },
+  traffic: {
+    lambda: 0.99, sigma: 0.95, tau: 1.0, kappa: 1.2,
+    threshold: 1.5, confidence_min: 0.4,
+    max_latency_us: 50000, domain: 'traffic',
+    hysteresis: true, hysteresis_buffer: 3 * PHI,
+    severity_mult: [1, 1.5, 2.5],
+    labels: { 1: 'PROCEED', 3: 'SLOW', 5: 'STOP', 7: 'STOP' }
+  }
+};
+
+const REGISTERS = [
+  { addr: 0x00, name: 'REG_PHI',       key: 'phi',       desc: 'Process Field Strength' },
+  { addr: 0x04, name: 'REG_DPHI',      key: 'dphi',      desc: 'Field Gradient' },
+  { addr: 0x08, name: 'REG_D2PHI',     key: 'd2phi',     desc: 'Field Laplacian' },
+  { addr: 0x0C, name: 'REG_LAMBDA',    key: 'lambda',    desc: 'External Influence' },
+  { addr: 0x10, name: 'REG_SIGMA',     key: 'sigma',     desc: 'Systemic Pressure' },
+  { addr: 0x14, name: 'REG_TAU',       key: 'tau',       desc: 'Time Delay' },
+  { addr: 0x18, name: 'REG_KAPPA',     key: 'kappa',     desc: 'Impulse Gain (IGC)' },
+  { addr: 0x20, name: 'REG_THRESHOLD', key: 'threshold', desc: 'Alert Threshold' },
+];
+
+let activeDomain = 'industrial';
+let cfg = { ...CONFIGS.industrial };
+let simRunning = false;
+let simInterval = null;
+let cycleCount = 0;
+let alertCount = 0;
+let psiHistory = [];
+let sfHistory = [];
+let severityCounts = { NOMINAL: 0, WARNING: 0, CRITICAL: 0, EMERGENCY: 0 };
+let maxHistoryLen = 200;
+
+// Core detection algorithm — exact mirror of Python engine
+function detect(phi, dphi, d2phi) {
+  const t0 = performance.now();
+  const psi = phi * dphi + cfg.lambda * d2phi;
+  const sigma_eff = cfg.sigma;
+  const denom = cfg.tau + EPSILON;
+  const vector_chaos = (psi * sigma_eff) / denom;
+  const s_final = vector_chaos * cfg.kappa;
+  const abs_sf = Math.abs(s_final);
+  const t_lo = cfg.threshold * cfg.severity_mult[0];
+  const t_mid = cfg.threshold * cfg.severity_mult[1];
+  const t_hi = cfg.threshold * cfg.severity_mult[2];
+  let severity, severity_name;
+  if (abs_sf > t_hi)      { severity = 7; severity_name = 'EMERGENCY'; }
+  else if (abs_sf > t_mid) { severity = 5; severity_name = 'CRITICAL'; }
+  else if (abs_sf > t_lo)  { severity = 3; severity_name = 'WARNING'; }
+  else                      { severity = 1; severity_name = 'NOMINAL'; }
+  const abs_vc = Math.abs(vector_chaos);
+  const confidence = abs_vc > cfg.threshold ? 1.0 : 128 / 255;
+  const alert = abs_sf > cfg.threshold && confidence >= cfg.confidence_min;
+  const latency_us = (performance.now() - t0) * 1000;
+  const action = cfg.labels[severity] || 'MONITOR';
+  return { psi, vector_chaos, s_final, severity, severity_name, confidence, alert, latency_us, action };
+}
+
+// Industrial data generator
+function genIndustrial(progress) {
+  let phi, dphi, d2phi;
+  if (progress < 0.3) {
+    phi = 1 + 0.05 * Math.sin(cycleCount * 0.02) + (Math.random() - 0.5) * 0.04;
+    dphi = 0.001 * Math.cos(cycleCount * 0.02) + (Math.random() - 0.5) * 0.01;
+    d2phi = -0.00005 * Math.sin(cycleCount * 0.02) + (Math.random() - 0.5) * 0.002;
+  } else if (progress < 0.6) {
+    const p = (progress - 0.3) / 0.3;
+    const amp = 0.05 + 2 * (Math.exp(3 * p) - 1) / (Math.exp(3) - 1);
+    phi = 1 + amp * Math.sin(cycleCount * 0.05) + (Math.random() - 0.5) * 0.1 * (1 + p * 3);
+    dphi = amp * 0.05 * Math.cos(cycleCount * 0.05) + (Math.random() - 0.5) * 0.05 * (1 + p * 5);
+    d2phi = -amp * 0.0025 * Math.sin(cycleCount * 0.05) + (Math.random() - 0.5) * 0.02 * (1 + p * 8);
+  } else if (progress < 0.8) {
+    const sp = (progress - 0.6) / 0.2;
+    const spike = (sp > 0.4 && sp < 0.7) ? 8 * Math.exp(-Math.pow((sp - 0.55) / 0.08, 2)) : 0;
+    phi = 1 + spike + (Math.random() - 0.5) * 0.1;
+    dphi = spike * 10 * (0.8 + Math.random() * 0.4) + (Math.random() - 0.5) * 0.02;
+    d2phi = spike * 50 * (0.7 + Math.random() * 0.6) + (Math.random() - 0.5) * 0.01;
+  } else {
+    const decay = Math.exp(-3 * ((progress - 0.8) / 0.2));
+    phi = 1 + 1.5 * decay + (Math.random() - 0.5) * 0.04;
+    dphi = 0.5 * decay * (Math.random() - 0.3) + (Math.random() - 0.5) * 0.01;
+    d2phi = 0.2 * decay * (Math.random() - 0.4) + (Math.random() - 0.5) * 0.002;
+  }
+  return { phi, dphi, d2phi };
+}
+
+// Traffic data generator
+function genTraffic(progress) {
+  let density, speed_var, collision_risk;
+  if (progress < 0.25) {
+    density = (2 + Math.random() * 4) / 50;
+    speed_var = 2 + Math.random() * 3;
+    collision_risk = 0.1 + Math.random() * 0.2;
+  } else if (progress < 0.5) {
+    const p = (progress - 0.25) / 0.25;
+    density = (5 + 15 * p) / 50;
+    speed_var = 3 + 10 * p + (Math.random() - 0.5) * 4;
+    collision_risk = 0.2 + 0.6 * p + Math.random() * 0.2;
+  } else if (progress < 0.75) {
+    const p = (progress - 0.5) / 0.25;
+    density = (15 + 5 * Math.random()) / 50;
+    speed_var = 10 + 8 * Math.random();
+    collision_risk = 0.7 + 0.5 * (p > 0.3 && p < 0.7 ? 1 : 0.3) + Math.random() * 0.3;
+  } else {
+    const blend = (progress - 0.75) / 0.25;
+    density = (15 - 10 * blend + Math.random() * 3) / 50;
+    speed_var = 10 - 7 * blend + Math.random() * 3;
+    collision_risk = 0.6 - 0.4 * blend + Math.random() * 0.15;
+  }
+  return { phi: density * PHI, dphi: speed_var * PHI_INV, d2phi: collision_risk * PHI };
+}
+
+// UI Update
+function updateUI(result) {
+  cycleCount++;
+  if (result.alert) alertCount++;
+  severityCounts[result.severity_name]++;
+
+  document.getElementById('kpi-psi').textContent = result.psi.toFixed(3);
+  const sfEl = document.getElementById('kpi-sfinal');
+  sfEl.textContent = result.s_final.toFixed(3);
+  sfEl.style.color = result.alert ? 'var(--accent-red)' : (result.severity >= 3 ? 'var(--accent-amber)' : 'var(--accent-green)');
+  document.getElementById('kpi-latency').innerHTML = result.latency_us.toFixed(1) + '<span style="font-size:16px;color:var(--text-muted)">&mu;s</span>';
+  document.getElementById('kpi-alertrate').innerHTML = ((alertCount / cycleCount) * 100).toFixed(1) + '<span style="font-size:16px;color:var(--text-muted)">%</span>';
+  document.getElementById('kpi-cycles').textContent = cycleCount.toLocaleString();
+
+  // Trends
+  const psiTrend = document.getElementById('kpi-psi-trend');
+  if (psiHistory.length > 10) {
+    const recent = psiHistory.slice(-10);
+    const slope = recent[recent.length - 1] - recent[0];
+    if (slope > 0.5) { psiTrend.className = 'kpi-trend up'; psiTrend.innerHTML = '&#9650; ESCALATING'; }
+    else if (slope < -0.5) { psiTrend.className = 'kpi-trend down'; psiTrend.innerHTML = '&#9660; DE-ESCALATING'; }
+    else { psiTrend.className = 'kpi-trend stable'; psiTrend.innerHTML = '&#8212; STABLE'; }
+  }
+  const sfTrend = document.getElementById('kpi-sfinal-trend');
+  sfTrend.className = result.severity >= 5 ? 'kpi-trend up' : (result.severity >= 3 ? 'kpi-trend stable' : 'kpi-trend down');
+  sfTrend.textContent = result.severity_name;
+
+  const latTrend = document.getElementById('kpi-lat-trend');
+  if (result.latency_us <= cfg.max_latency_us) {
+    latTrend.className = 'kpi-trend down'; latTrend.innerHTML = '&check; COMPLIANT';
+  } else {
+    latTrend.className = 'kpi-trend up'; latTrend.innerHTML = '&cross; VIOLATION';
+  }
+
+  // Chart data
+  psiHistory.push(result.psi);
+  sfHistory.push(result.s_final);
+  if (psiHistory.length > maxHistoryLen) { psiHistory.shift(); sfHistory.shift(); }
+  drawChart();
+  drawSeverity();
+
+  // Action log
+  if (result.severity >= 3 || cycleCount % 20 === 0) {
+    addLogEntry(result);
+  }
+
+  // Register map
+  updateRegisters(result);
+}
+
+// Canvas chart
+const canvas = document.getElementById('chartTrace');
+const ctx = canvas.getContext('2d');
+function drawChart() {
+  const W = canvas.parentElement.clientWidth - 40;
+  const H = 250;
+  canvas.width = W * 2; canvas.height = H * 2;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.scale(2, 2);
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 0.5;
+  for (let i = 0; i < 5; i++) {
+    const y = 20 + i * (H - 40) / 4;
+    ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 10, y); ctx.stroke();
+  }
+
+  if (psiHistory.length < 2) return;
+  const n = psiHistory.length;
+  const allVals = [...psiHistory, ...sfHistory];
+  let yMin = Math.min(...allVals, -0.5);
+  let yMax = Math.max(...allVals, cfg.threshold * 2);
+  const yRange = yMax - yMin || 1;
+  const xStep = (W - 50) / (maxHistoryLen - 1);
+  const toY = v => 20 + (1 - (v - yMin) / yRange) * (H - 40);
+  const toX = i => 40 + (i + maxHistoryLen - n) * xStep;
+
+  // Threshold line
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(40, toY(cfg.threshold)); ctx.lineTo(W - 10, toY(cfg.threshold)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#ef4444'; ctx.font = '10px Inter'; ctx.fillText('Threshold', W - 65, toY(cfg.threshold) - 4);
+
+  // Psi trace
+  ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = toX(i), y = toY(psiHistory[i]);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // S_final trace
+  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = toX(i), y = toY(sfHistory[i]);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Legend
+  ctx.fillStyle = '#3b82f6'; ctx.fillRect(50, H - 16, 12, 3);
+  ctx.fillStyle = '#94a3b8'; ctx.font = '10px Inter'; ctx.fillText('Psi', 66, H - 12);
+  ctx.fillStyle = '#10b981'; ctx.fillRect(100, H - 16, 12, 3);
+  ctx.fillStyle = '#94a3b8'; ctx.fillText('S_final', 116, H - 12);
+
+  // Y axis
+  ctx.fillStyle = '#64748b'; ctx.font = '9px Inter';
+  for (let i = 0; i < 5; i++) {
+    const val = yMax - i * yRange / 4;
+    ctx.fillText(val.toFixed(1), 2, 24 + i * (H - 40) / 4);
+  }
+}
+
+function drawSeverity() {
+  const gauge = document.getElementById('severity-gauge');
+  const total = Math.max(cycleCount, 1);
+  const items = [
+    { name: 'NOMINAL', color: 'var(--accent-green)', count: severityCounts.NOMINAL },
+    { name: 'WARNING', color: 'var(--accent-amber)', count: severityCounts.WARNING },
+    { name: 'CRITICAL', color: '#f97316', count: severityCounts.CRITICAL },
+    { name: 'EMERGENCY', color: 'var(--accent-red)', count: severityCounts.EMERGENCY },
+  ];
+  gauge.innerHTML = items.map(s => `
+    <div class="severity-row">
+      <div class="severity-label" style="color:${s.color}">${s.name}</div>
+      <div class="severity-bar-bg">
+        <div class="severity-bar-fill" style="width:${(s.count/total*100).toFixed(1)}%;background:${s.color}"></div>
+      </div>
+      <div class="severity-count">${s.count}</div>
+    </div>
+  `).join('');
+}
+
+function addLogEntry(result) {
+  const log = document.getElementById('action-log');
+  const time = new Date().toLocaleTimeString();
+  const el = document.createElement('div');
+  el.className = `log-entry ${result.severity_name}`;
+  el.innerHTML = `<span class="log-time">${time}</span><span class="log-action" style="color:${result.severity >= 5 ? 'var(--accent-red)' : result.severity >= 3 ? 'var(--accent-amber)' : 'var(--accent-green)'}">${result.action}</span><span class="log-psi">Psi=${result.psi.toFixed(3)} S=${result.s_final.toFixed(3)}</span>`;
+  log.prepend(el);
+  while (log.children.length > 50) log.removeChild(log.lastChild);
+}
+
+function updateRegisters(result) {
+  const tbody = document.querySelector('#reg-table tbody');
+  const vals = { phi: result.psi, dphi: 0, d2phi: 0, lambda: cfg.lambda, sigma: cfg.sigma, tau: cfg.tau, kappa: cfg.kappa, threshold: cfg.threshold };
+  tbody.innerHTML = REGISTERS.map(r => {
+    const fv = vals[r.key] || 0;
+    const hex = ((fv * 65536) & 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0');
+    return `<tr><td class="hex">0x${r.addr.toString(16).toUpperCase().padStart(2,'0')}</td><td>${r.name}</td><td class="hex">0x${hex}</td><td>${fv.toFixed(4)}</td><td style="color:var(--text-muted)">${r.desc}</td></tr>`;
+  }).join('');
+}
+
+// Controls
+function renderControls() {
+  const ctrls = document.getElementById('controls');
+  const params = [
+    { key: 'lambda', label: 'Lambda', min: 0, max: 2, step: 0.01 },
+    { key: 'sigma', label: 'Sigma', min: 0, max: 2, step: 0.01 },
+    { key: 'tau', label: 'Tau', min: 0.001, max: 2, step: 0.001 },
+    { key: 'kappa', label: 'Kappa', min: 0.1, max: 5, step: 0.1 },
+    { key: 'threshold', label: 'Threshold', min: 0.1, max: 10, step: 0.1 },
+  ];
+  ctrls.innerHTML = params.map(p => `
+    <div class="control-row">
+      <span class="control-label">${p.label}</span>
+      <input class="control-slider" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${cfg[p.key]}" oninput="cfg['${p.key}']=parseFloat(this.value);document.getElementById('val-${p.key}').textContent=this.value">
+      <span class="control-val" id="val-${p.key}">${cfg[p.key]}</span>
+    </div>
+  `).join('');
+}
+
+// Domain switch
+function switchDomain(domain) {
+  activeDomain = domain;
+  cfg = { ...CONFIGS[domain] };
+  document.getElementById('btn-industrial').className = domain === 'industrial' ? 'domain-btn active' : 'domain-btn';
+  document.getElementById('btn-traffic').className = domain === 'traffic' ? 'domain-btn active' : 'domain-btn';
+  document.getElementById('kpi-threshold').textContent = cfg.threshold.toFixed(3);
+  document.getElementById('kpi-budget').textContent = cfg.max_latency_us;
+  resetState();
+  renderControls();
+}
+
+function resetState() {
+  cycleCount = 0; alertCount = 0;
+  psiHistory = []; sfHistory = [];
+  severityCounts = { NOMINAL: 0, WARNING: 0, CRITICAL: 0, EMERGENCY: 0 };
+  document.getElementById('action-log').innerHTML = '';
+  drawChart(); drawSeverity();
+}
+
+// Simulation
+let simStep = 0;
+let simTotalSteps = 1000;
+
+function startSim() {
+  if (simRunning) return;
+  simRunning = true;
+  simStep = 0;
+  resetState();
+  const hz = activeDomain === 'industrial' ? 60 : 10;
+  simInterval = setInterval(() => {
+    const progress = simStep / simTotalSteps;
+    if (simStep >= simTotalSteps) { simStep = 0; resetState(); }
+    const data = activeDomain === 'industrial' ? genIndustrial(progress) : genTraffic(progress);
+    const result = detect(data.phi, data.dphi, data.d2phi);
+    updateUI(result);
+    simStep++;
+  }, 1000 / hz);
+}
+
+function stopSim() {
+  simRunning = false;
+  if (simInterval) clearInterval(simInterval);
+  simInterval = null;
+}
+
+// Benchmark
+function runBenchmark() {
+  stopSim();
+  resetState();
+  const N = 100000;
+  const latencies = [];
+  let alerts = 0;
+  const sev = { NOMINAL: 0, WARNING: 0, CRITICAL: 0, EMERGENCY: 0 };
+  const t0 = performance.now();
+  for (let i = 0; i < N; i++) {
+    const p = i / N;
+    const data = activeDomain === 'industrial' ? genIndustrial(p) : genTraffic(p);
+    const result = detect(data.phi, data.dphi, data.d2phi);
+    latencies.push(result.latency_us);
+    if (result.alert) alerts++;
+    sev[result.severity_name]++;
+  }
+  const duration = (performance.now() - t0) / 1000;
+  latencies.sort((a, b) => a - b);
+  const compliant = latencies.filter(l => l <= cfg.max_latency_us).length;
+
+  document.getElementById('b-throughput').textContent = Math.round(N / duration).toLocaleString() + ' Hz';
+  document.getElementById('b-p99').textContent = latencies[Math.floor(N * 0.99)].toFixed(2) + ' us';
+  document.getElementById('b-compliance').textContent = ((compliant / N) * 100).toFixed(1) + '%';
+  document.getElementById('b-alerts').textContent = ((alerts / N) * 100).toFixed(1) + '%';
+  document.getElementById('b-total').textContent = N.toLocaleString();
+  document.getElementById('b-duration').textContent = duration.toFixed(2) + 's';
+
+  severityCounts = sev;
+  cycleCount = N;
+  alertCount = alerts;
+  drawSeverity();
+}
+
+// Clock
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+// Init
+switchDomain('industrial');
+renderControls();
+drawChart();
+drawSeverity();
+</script>
+</body>
+</html>

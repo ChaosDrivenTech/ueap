@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Unified Edge Anomaly Platform"
+abstract: "Adaptive instability detection framework for real-time sensor streams across industrial and traffic safety domains."
+authors:
+  - name: "Chaos Driven Technologies"
+    website: "https://chaosdriven.tech"
+repository-code: "https://github.com/ChaosDrivenTech/ueap"
+url: "https://chaosdriven.tech"
+license: MIT
+date-released: "2026-04-09"
